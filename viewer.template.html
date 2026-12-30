@@ -1,0 +1,136 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion lab · KTH Actions</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5f9;color:#172637;margin:0;font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums;--muted:#53667c;--blue:#344ec1;--line:#d8dfeb;--mint:#007861}
+main{max-width:1110px;margin:auto;padding:32px 26px}header,.row,.player{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}.tag,header,label{font:600 12px/1.45 ui-monospace,monospace;letter-spacing:.08em;color:var(--blue);text-transform:uppercase}h1{font-size:clamp(31px,4.3vw,48px);line-height:1.08;letter-spacing:-.05em;margin:18px 0 8px}h2{font-size:20px;letter-spacing:-.025em;margin:0}p{color:var(--muted);margin:6px 0}.small,footer{font-size:13px;color:var(--muted)}a{color:var(--blue)}
+section{border:1px solid var(--line);border-radius:16px;background:white;padding:22px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:15px 0}
+select,button{background:white;border:1px solid #c6d0de;color:#1e3047;border-radius:8px;padding:9px 12px;font:600 14px system-ui;cursor:pointer}select{display:block;width:100%;margin-top:5px}button:hover,select:hover{border-color:var(--blue)}button:disabled{cursor:default;opacity:.45}button:focus-visible{outline:3px solid #dc953d}
+.filters{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:end;margin:22px 0 0}
+.blue{background:var(--blue);color:white;border-color:var(--blue)}.dark{background:#101c31;color:#f7f9ff;border-color:#101c31}.dark .small{color:#b5c7e1}.dark button{background:#243955;border-color:#3e5774;color:white}.dark #play{width:75px;background:#7ce6cc;color:#102436}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#0b1627;border-radius:10px}#stage{max-width:435px;margin:12px auto}
+.player{flex-wrap:nowrap;margin:12px 0}.player input{flex:1;min-width:32px;accent-color:#7ce6cc}.player button{padding:8px 12px}.player span{font:13px monospace;white-space:nowrap}
+#status{border-radius:20px;font-weight:650;font-size:13px;padding:5px 11px}.yes{color:#006457;background:#ddf6ef}.no{color:#a0381b;background:#fff0e5}.bar{display:grid;align-items:center;grid-template-columns:110px 1fr 57px;gap:12px;margin:15px 0;font-size:14px}.track{height:11px;border-radius:4px;background:#edf1f7}.fill{border-radius:4px;background:#99acd0;height:100%}.chosen{background:var(--blue)}.bar b{text-align:right}.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;margin:22px 0 12px;gap:8px;border-top:1px solid var(--line);padding-top:17px}.kpis strong{display:block;font-size:26px;letter-spacing:-.04em}.kpis span{font-size:13px;color:var(--muted)}
+table{border-spacing:3px;width:100%;text-align:right;margin:10px 0;font-size:14px}th{font-size:12px;color:var(--muted);font-weight:600}th:first-child,td:first-child{text-align:left}td{padding:5px 1px}#matrix td{padding:0}#matrix button{padding:7px 1px;width:100%;border:2px solid transparent;font-size:13px}#matrix button:hover,#matrix button.active{border-color:#ec8b2e}#matrix button:disabled{opacity:1}#summary button{border:none;padding:5px;color:var(--blue)}#summary tr.active,#summary tr.active button{background:#e6ebff}#summary td{border-bottom:1px solid #eef1f8}.bottom{margin-bottom:14px}footer{margin:16px 0}
+@media(max-width:850px){main{padding:18px 12px}.panel{grid-template-columns:1fr}section{padding:14px}.filters{grid-template-columns:1fr 1fr}.bar{grid-template-columns:96px 1fr 46px;gap:6px;font-size:13px}.kpis strong{font-size:22px}table,td,th,#matrix button,#summary button{font-size:12px}#matrix{border-spacing:2px}select,.filters button{padding:9px 6px;font-size:13px}.kpis span{font-size:11px}}@media(prefers-reduced-motion:reduce){*{transition:none}}
+</style>
+<main>
+<header><span>04 &nbsp;/&nbsp; Motion lab</span><span>KTH Actions · 9 test subjects</span></header>
+<h1>Can you tell the actions apart?</h1>
+<p>Review 863 held-out clips. The motion map shows where the image moved fastest. Brighter colors mean faster movement.</p>
+<div class="filters">
+<label>Classifier<select id="model"></select></label>
+<label>True action<select id="actual"></select></label>
+<label>Predicted action<select id="pred"></select></label>
+<button id="wrong">Find a mistake</button>
+</div>
+<div class="panel">
+<section class="dark">
+<div class="row"><h2 id="title"></h2><span class="small" id="subject"></span></div>
+<div id="stage"><canvas id="map" width="384" height="288" aria-label="Optical flow magnitudes from the selected clip"></canvas></div>
+<div class="player"><button id="play">Play</button><input type="range" id="step" min="0" max="11" value="5" aria-label="Motion sample"><span id="number"></span></div>
+<div class="row"><button id="back" aria-label="Previous clip">←</button><span class="small" id="count"></span><button id="next" aria-label="Next clip">→</button></div>
+</section>
+<section>
+<div class="row"><div class="tag" id="picked"></div><span id="status"></span></div>
+<h2 id="guess"></h2><p class="small" id="detail"></p>
+<div id="bars"></div>
+<p class="small">These scores summarize the entire clip. Advancing the motion sample changes the view. The prediction stays fixed.</p>
+<div class="kpis">
+<div><span>Test accuracy</span><strong id="acc"></strong></div>
+<div><span>Macro F1</span><strong id="f1"></strong></div>
+<div><span>Top two</span><strong id="two"></strong></div>
+</div>
+<p class="small">Metrics use the complete test set. Softmax scores can be overconfident, especially for activities outside these six classes.</p>
+</section>
+</div>
+<div class="panel">
+<section>
+<div class="row"><h2>Confusion matrix</h2><button id="clear">All clips</button></div>
+<p class="small">Rows are true actions. Columns are predictions. Select a nonzero count to review its clips.</p>
+<table id="matrix"></table>
+<p class="small">Walk · Jog · Run · Box · Clap · Wave</p>
+</section>
+<section>
+<h2>Model comparison</h2><p class="small">Choose a classifier to compare its predictions on the same clip.</p>
+<table id="summary"><thead><tr><th>Model</th><th>Accuracy</th><th>F1</th><th>Prediction</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="choice" class="small"></p>
+</section></div>
+<footer>Motion samples are displayed at a fixed speed for comparison. The original clips have different lengths. The colored maps encode derived motion magnitude without audio or source frames. <a href="https://www.csc.kth.se/cvap/actions/">KTH dataset</a> · Schuldt, Laptev and Caputo, ICPR 2004.</footer>
+</main>
+<script>
+const D=/*DATA*/, $=id=>document.getElementById(id), percent=v=>(v*100).toFixed(1)+'%';
+let model=D.selected,group=[],index=0,i=0,timer=null,step=5;
+const bytes=atob(D.heat),cv=$('map'),ctx=cv.getContext('2d'),tiny=document.createElement('canvas');
+tiny.width=D.w;tiny.height=D.h;
+const t=tiny.getContext('2d'),im=t.createImageData(D.w,D.h);
+const colors=['0b1627','0e2242','123659','124875','0d608a','057895','0694a0','13aeaa','37c7b0','6adfb2','9eecb0','d6f29e','f8ed86','ffcd66','ff9c50','ff744d'].map(k=>k.match(/../g).map(c=>parseInt(c,16)));
+const scenes={d1:'Outdoor',d2:'Changing scale',d3:'Different clothing',d4:'Indoor'};
+const shorts=['Walk','Jog','Run','Box','Clap','Wave'];
+for(const k of D.models)$('model').add(new Option(k,k));
+$('model').value=model;
+for(const id of ['actual','pred']){
+ $(id).add(new Option('All actions',-1));
+ D.names.forEach((n,k)=>$(id).add(new Option(n,k)))
+}
+function draw(j){
+ step=j;$('step').value=j;$('number').textContent=String(j+1).padStart(2,'0')+' / '+D.n;
+ const offset=(i*D.n+j)*D.h*D.w/2;
+ for(let k=0;k<D.h*D.w;k++){
+ const b=bytes.charCodeAt(offset+(k>>1)),c=colors[k%2?b&15:b>>4];im.data.set(c,k*4);im.data[4*k+3]=255
+ }
+ t.putImageData(im,0,0);ctx.drawImage(tiny,0,0,cv.width,cv.height)
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function show(idx){
+ index=(idx+group.length)%group.length;i=group[index];
+ const a=D.labels[i],p=D.pred[model][i],m=D.metrics[model];
+ $('title').textContent=D.names[a];$('subject').textContent='Person '+D.people[i]+' · '+scenes[D.scenes[i]];
+ $('count').textContent='Clip '+(index+1)+' of '+group.length;
+ $('back').disabled=$('next').disabled=group.length<2;
+ $('picked').textContent=model;$('status').textContent=a===p?'Correct':'Misclassified';
+ $('status').className=a===p?'yes':'no';
+ $('guess').textContent='Predicted '+D.names[p].toLowerCase();
+ $('detail').textContent='Reference label · '+D.names[a]+'  /  '+D.ids[i];
+ $('bars').innerHTML=D.names.map((n,k)=>{const v=D.probs[model][i][k]/10000;
+ return '<div class="bar"><span>'+n+'</span><div class="track"><div class="fill '+(k===p?'chosen':'')+'" style="width:'+v*100+'%"></div></div><b>'+percent(v)+'</b></div>'}).join('');
+ $('acc').textContent=percent(m.accuracy);$('two').textContent=percent(m.top2);$('f1').textContent=m.macro_f1.toFixed(3);
+ $('rows').innerHTML=D.models.map(k=>'<tr class="'+(model===k?'active':'')+'"><td><button>'+k+'</button></td><td>'+percent(D.metrics[k].accuracy)+'</td><td>'+D.metrics[k].macro_f1.toFixed(3)+'</td><td>'+shorts[D.pred[k][i]]+'</td></tr>').join('');
+ document.querySelectorAll('#rows button').forEach((b,k)=>b.onclick=()=>switchModel(D.models[k]));
+ $('choice').textContent=D.selected+' had the highest validation macro F1. The mean CNN baseline discards the order of the motion samples.';
+ draw(step)
+}
+function filter(keep=false){
+ const a=+$('actual').value,b=+$('pred').value;
+ const matrix=shorts.map(()=>Array(6).fill(0));
+ group=[];
+ D.labels.forEach((y,k)=>{let p=D.pred[model][k];matrix[y][p]++;if((a<0||y===a)&&(b<0||p===b))group.push(k)});
+ if(!group.length){$('pred').value=-1;filter(keep);return}
+ for(let c=0;c<6;c++)$('pred').options[c+1].disabled=(a>=0?matrix[a][c]:matrix.reduce((n,row)=>n+row[c],0))===0;
+ const max=Math.max(...matrix.flat()),table=$('matrix');
+ table.innerHTML='<thead><tr><th>True ↓</th>'+shorts.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead>';
+ const body=table.createTBody();
+ matrix.forEach((values,y)=>{
+  const row=body.insertRow(),th=document.createElement('th');th.textContent=shorts[y];row.append(th);
+  values.forEach((v,p)=>{
+   const btn=document.createElement('button');btn.textContent=v;btn.disabled=v===0;
+   btn.setAttribute('aria-label',D.names[y]+' predicted as '+D.names[p]+', '+v+' clips');
+   if(v)btn.style.background=y===p?'rgba(25,187,140,'+(.08+.4*v/max)+')':'rgba(251,145,79,'+(.14+.48*Math.sqrt(v/max))+')';
+   if(y===a&&p===b)btn.className='active';
+   btn.onclick=()=>{$('actual').value=y;$('pred').value=p;filter();$('map').scrollIntoView({block:'center'})};
+   row.insertCell().append(btn)
+  })
+ });
+ show(keep?Math.max(0,group.indexOf(i)):0)
+}
+function reset(){ $('actual').value=-1;$('pred').value=-1 }
+function switchModel(k){model=k;$('model').value=k;reset();filter(true)}
+$('model').onchange=e=>switchModel(e.target.value);
+$('actual').onchange=()=>{$('pred').value=-1;filter()};$('pred').onchange=()=>filter();
+$('clear').onclick=()=>{reset();filter()};
+$('wrong').onclick=()=>{for(let d=1;d<=D.labels.length;d++){const k=(i+d)%D.labels.length;if(D.labels[k]!==D.pred[model][k]){i=k;reset();filter(true);return}}};
+$('next').onclick=()=>show(index+1);$('back').onclick=()=>show(index-1);
+$('step').oninput=e=>{stop();draw(+e.target.value)};
+$('play').onclick=()=>{if(timer){stop();return}$('play').textContent='Pause';timer=setInterval(()=>draw((step+1)%D.n),210)};
+i=D.labels.indexOf(2);filter(true)
+</script></html>
