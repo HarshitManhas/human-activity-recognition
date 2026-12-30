@@ -1,6 +1,6 @@
 # Human activity recognition from video
 
-[Executed notebook](Project_4_KTH.ipynb) · [Interactive explorer](Activity_explorer.html) · [Test predictions](results/predictions.csv) · [KTH dataset](https://www.csc.kth.se/cvap/actions/)
+[Open the live dashboard](https://kth-activity-lab.vercel.app/) · [Run in Colab](https://colab.research.google.com/github/HarshitManhas/human-activity-recognition/blob/main/Project_4_KTH.ipynb) · [Executed notebook](Project_4_KTH.ipynb) · [Offline explorer](Activity_explorer.html) · [Download metrics](https://kth-activity-lab.vercel.app/metrics.csv) · [Test predictions](results/predictions.csv) · [KTH dataset](https://www.csc.kth.se/cvap/actions/)
 
 Can a model tell jogging from running when someone new steps in front of the camera? This PyTorch project compares six classifiers on walking, jogging, running, boxing, hand clapping and hand waving. All nine people in the test set were absent from training and validation.
 
@@ -8,7 +8,7 @@ Can a model tell jogging from running when someone new steps in front of the cam
 
 ## Explore an error
 
-1. Download [Activity_explorer.html](Activity_explorer.html) and open it in a browser. The file includes all 863 test predictions and a motion map for each clip.
+1. [Open the dashboard](https://kth-activity-lab.vercel.app/) or download [Activity_explorer.html](Activity_explorer.html) for offline use. Both versions include all 863 test predictions and a motion map for each clip.
 2. With **Mamba** selected, click **69** in the **Run** row and **Jog** column. These are running clips that Mamba called jogging. It correctly recognized only 65 of the 144 runs.
 3. Press **Play** to see where movement was strongest. Brighter colors indicate greater optical flow. Switch models to compare their scores on the same clip.
 
